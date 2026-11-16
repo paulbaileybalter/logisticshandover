@@ -4,27 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Balter Brewing — Logistics Daily Handover</title>
-<link rel="icon" href="assets/smiley-box-logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/favicon-16.png" sizes="16x16" type="image/png">
 <link rel="shortcut icon" href="assets/favicon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#47D7AC">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261102a">
+<link rel="preload" href="fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=20261116a">
 </head>
 <body>
+
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
 
 <!-- ============ TOP BAR ============ -->
 <header class="topbar">
   <div class="topbar__inner">
     <div class="brand">
-      <div class="brand__mark">
-        <svg viewBox="0 0 161 161" xmlns="http://www.w3.org/2000/svg" fill="currentColor" aria-hidden="true" class="brand__logo"><path d="M136.3,70.4l-9.4-9.4c-1.6-1.6-4.3-1.6-6,0-1.6,1.6-1.6,4.3,0,6l2.3,2.3c-9.6,13.2-25.2,21.7-42.7,21.7s-33.1-8.6-42.7-21.8l2.3-2.3c1.6-1.6,1.6-4.3,0-6-1.6-1.6-4.3-1.6-6,0l-9.4,9.4c-1.6,1.6-1.6,4.3,0,6,.8.8,1.9,1.2,3,1.2s2.2-.4,3-1.2l1.1-1.1c11.2,14.7,28.9,24.2,48.7,24.2s37.5-9.5,48.7-24.2l1.1,1.1c.8.8,1.9,1.2,3,1.2s2.2-.4,3-1.2c1.6-1.6,1.6-4.3,0-6"/><path d="M152.5,8.5v144H8.5V8.5h144M161,0H0v161h161V0h0Z"/></svg>
-      </div>
+      <img src="assets/favicon.svg" alt="Balter Brewing" class="brand__mark">
       <div class="brand__text">
         <span class="brand__title">Logistics Daily Handover</span>
         <span class="brand__sub">Balter Brewing</span>
@@ -32,12 +30,15 @@
     </div>
 
     <div class="topbar__controls">
-      <button class="btn btn--ghost" id="logoutBtn" type="button" title="Log out of this device">Log out</button>
       <button class="btn btn--ghost" id="clearBtn" type="button" title="Clear all fields on this day's sheet">Clear sheet</button>
       <button class="btn btn--outline" id="printBtn" type="button">Print sheet</button>
       <button class="btn btn--primary" id="copyEmailBtn" type="button">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 12l6 6L20 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Build handover email
+      </button>
+      <button class="btn btn--outline btn--logout" id="logoutBtn" type="button" title="Log out of this device">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true"><path d="M7.5 17.5H4.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1h3M13.5 14l4-4-4-4M17 10H7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Log out
       </button>
     </div>
   </div>
@@ -87,7 +88,7 @@
   <section class="card" data-accent="sky" id="rosterForecastSection" aria-label="Roster and tomorrow's forecast"></section>
 
   <footer class="sheet__footer">
-    <svg viewBox="0 0 161 161" xmlns="http://www.w3.org/2000/svg" fill="currentColor" aria-hidden="true" class="footer__logo"><path d="M136.3,70.4l-9.4-9.4c-1.6-1.6-4.3-1.6-6,0-1.6,1.6-1.6,4.3,0,6l2.3,2.3c-9.6,13.2-25.2,21.7-42.7,21.7s-33.1-8.6-42.7-21.8l2.3-2.3c1.6-1.6,1.6-4.3,0-6-1.6-1.6-4.3-1.6-6,0l-9.4,9.4c-1.6,1.6-1.6,4.3,0,6,.8.8,1.9,1.2,3,1.2s2.2-.4,3-1.2l1.1-1.1c11.2,14.7,28.9,24.2,48.7,24.2s37.5-9.5,48.7-24.2l1.1,1.1c.8.8,1.9,1.2,3,1.2s2.2-.4,3-1.2c1.6-1.6,1.6-4.3,0-6"/><path d="M152.5,8.5v144H8.5V8.5h144M161,0H0v161h161V0h0Z"/></svg>
+    <img src="assets/favicon.svg" alt="" class="footer__logo">
     <span>Built for Balter Brewing’s logistics crew · autosaves to this device</span>
   </footer>
 </main>
@@ -115,7 +116,8 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="config.js?v=20261102a"></script>
-<script src="app.js?v=20261102a"></script>
+<script src="bubbles.js?v=20261116a"></script>
+<script src="config.js?v=20261116a"></script>
+<script src="app.js?v=20261116a"></script>
 </body>
 </html>

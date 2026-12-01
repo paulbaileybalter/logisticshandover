@@ -1127,134 +1127,195 @@
   /* ---------------------------------------------------------
      EMAIL BUILDER
   --------------------------------------------------------- */
-  var C = { mint: "#47D7AC", mintBg: "#eafcf5", apricot: "#FDAA63", purple: "#7566A0", sky: "#99D6EA", gold: "#FFD637", ink: "#14161a" };
-
-  function td(content, style) { return '<td style="padding:8px 10px;border:1px solid #e6e6e2;font-size:13px;color:#14161a;' + (style || "") + '">' + content + '</td>'; }
-  function th(content, style) { return '<th style="padding:8px 10px;border:1px solid #e6e6e2;background:#FBFBF9;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#55585F;text-align:left;' + (style || "") + '">' + content + '</th>'; }
-  function sectionTitle(text, color) {
-    return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 10px;"><tr>' +
-      '<td style="background:' + color + ';width:8px;border-radius:3px;"></td>' +
-      '<td style="width:8px;"></td>' +
-      '<td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:' + C.ink + ';">' + esc(text) + '</td>' +
-    '</tr></table>';
+  var EM_FONT = "font-family:'Lexend','Segoe UI',Helvetica,Arial,sans-serif;";
+  var EM = {
+    mint:    { tint: "#47D7AC", ink: "#1E9C78" },
+    apricot: { tint: "#FDAA63", ink: "#D9701C" },
+    purple:  { tint: "#7566A0", ink: "#7566A0" },
+    sky:     { tint: "#99D6EA", ink: "#3F9DBD" },
+    gold:    { tint: "#FFD637", ink: "#9A7B00" },
+    pale:    { tint: "#F1EB9C", ink: "#8A7E12" }
+  };
+  // Blend a hex colour onto white (a = how much colour). Email apps don't reliably support rgba().
+  function emMix(hex, a) {
+    var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    function m(c) { return Math.round(c * a + 255 * (1 - a)); }
+    return "#" + [m(r), m(g), m(b)].map(function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
   }
-  var MONO = "'Courier New',monospace";
-  function planStatusStyle(status) {
-    if (status === "Cleared") return "background:#eafcf5;color:#0d6a4d;font-weight:bold;";
-    if (status === "Not cleared") return "background:#fff3e6;color:#a05a1c;font-weight:bold;";
-    return "";
+  function emLabel(t) {
+    return '<div style="' + EM_FONT + 'font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#6B685D;font-weight:600;line-height:1.3;">' + t + '</div>';
   }
+  function emSub(t) {
+    return '<div style="' + EM_FONT + 'font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#6B685D;font-weight:600;line-height:1.3;padding:18px 0 4px 0;">' + esc(t) + '</div>';
+  }
+  function emChip(t) {
+    return '<span style="' + EM_FONT + 'display:inline-block;font-size:12.5px;font-weight:600;color:#000000;background:#F3F1EA;border-radius:999px;padding:5px 12px;white-space:nowrap;">' + esc(t) + '</span>';
+  }
+  function emSolidBar(c) {
+    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr><td height="4" bgcolor="' + c + '" style="height:4px;line-height:4px;font-size:0;background:' + c + ';">&nbsp;</td></tr></table>';
+  }
+  function emCard(bar, inner) {
+    return '<tr><td style="padding:0 0 16px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #E7E5DE;border-radius:14px;background:#ffffff;">' +
+      '<tr><td style="padding:0;font-size:0;line-height:0;border-radius:14px 14px 0 0;overflow:hidden;">' + bar + '</td></tr>' + inner + '</table></td></tr>';
+  }
+  // A section card: rounded number tile + small-caps hint + title + optional count chip, then the body.
+  function emSection(key, tile, kicker, title, chip, body) {
+    var c = EM[key];
+    var head = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>' +
+      '<td width="48" valign="middle" style="width:48px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
+        '<td width="36" height="36" align="center" valign="middle" bgcolor="' + emMix(c.tint, .25) + '" style="width:36px;height:36px;background:' + emMix(c.tint, .25) + ';border-radius:12px;' + EM_FONT + 'font-size:13px;font-weight:700;color:' + c.ink + ';">' + esc(tile) + '</td>' +
+      '</tr></table></td>' +
+      '<td valign="middle"><div style="' + EM_FONT + 'font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#6B685D;font-weight:500;line-height:1.3;">' + esc(kicker) + '</div>' +
+      '<div style="' + EM_FONT + 'font-size:17px;font-weight:700;color:#000000;line-height:1.25;">' + esc(title) + '</div></td>' +
+      (chip ? '<td align="right" valign="middle">' + emChip(chip) + '</td>' : '') +
+      '</tr></table>';
+    var inner = '<tr><td style="padding:16px 22px 4px 22px;">' + head + '</td></tr>' +
+      '<tr><td style="padding:10px 22px 20px 22px;">' + body + '</td></tr>';
+    return emCard(emSolidBar(c.tint), inner);
+  }
+  // Table with a small-caps header row, hairline row dividers and a muted dash when empty.
+  // cols: [{label, width, bold}]   rows: [[html, html, ...]]
+  function emTable(cols, rows) {
+    var ch = EM_FONT + 'font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#6B685D;font-weight:600;padding:4px 12px 8px 0;border-bottom:1.5px solid #E7E5DE;';
+    var h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr>';
+    cols.forEach(function (c) { h += '<td' + (c.width ? ' width="' + c.width + '"' : '') + ' style="' + (c.width ? 'width:' + c.width + 'px;' : '') + ch + '">' + esc(c.label) + '</td>'; });
+    h += '</tr>';
+    if (!rows.length) rows = [["__dash__"]];
+    rows.forEach(function (r, i) {
+      var bt = i === 0 ? '' : 'border-top:1px solid #E7E5DE;';
+      if (r[0] === "__dash__") {
+        h += '<tr><td colspan="' + cols.length + '" style="' + EM_FONT + 'padding:12px 0 4px 0;font-size:14px;color:#B1AE9F;">&mdash;</td></tr>';
+        return;
+      }
+      h += '<tr>';
+      cols.forEach(function (c, ci) {
+        h += '<td valign="top" style="' + EM_FONT + 'padding:12px 12px 12px 0;' + bt + 'font-size:14px;line-height:1.45;color:#000000;' + (c.bold ? 'font-weight:600;' : '') + '">' + r[ci] + '</td>';
+      });
+      h += '</tr>';
+    });
+    return h + '</table>';
+  }
+  // Bulleted lines (wrap up, AM priorities, daily checks).
+  function emList(items, bulletColor) {
+    var h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">';
+    if (!items.length) h += '<tr><td style="' + EM_FONT + 'padding:12px 0 4px 0;font-size:14px;color:#B1AE9F;">&mdash;</td></tr>';
+    items.forEach(function (t, i) {
+      var bt = 'border-top:1px solid #E7E5DE;';
+      h += '<tr><td width="18" valign="top" style="width:18px;padding:12px 0;' + bt + EM_FONT + 'font-size:14px;line-height:1.45;color:' + bulletColor + ';font-weight:700;">&bull;</td>' +
+        '<td valign="top" style="' + EM_FONT + 'padding:12px 0;' + bt + 'font-size:14px;line-height:1.45;color:#000000;">' + esc(t) + '</td></tr>';
+    });
+    return h + '</table>';
+  }
+  // Soft grey panel of label/value cells (same look as the date panel in the header).
+  function emPanel(cells, marginTop) {
+    var w = Math.floor(100 / cells.length);
+    var h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;background:#FAFAF7;border:1px solid #E7E5DE;border-radius:12px;margin-top:' + (marginTop == null ? 14 : marginTop) + 'px;"><tr>';
+    cells.forEach(function (c) {
+      h += '<td width="' + w + '%" valign="top" style="width:' + w + '%;padding:12px 16px;">' + emLabel(esc(c[0])) +
+        '<div style="' + EM_FONT + 'font-size:15px;font-weight:600;color:#000000;padding-top:3px;line-height:1.35;">' + (c[1] ? esc(c[1]) : '<span style="color:#B1AE9F;">&mdash;</span>') + '</div></td>';
+    });
+    return h + '</tr></table>';
+  }
+  function emStatus(status) {
+    if (!status) return '<span style="color:#B1AE9F;">&mdash;</span>';
+    var bg = status === "Cleared" ? "#47D7AC" : status === "Not cleared" ? "#FEE3C8" : "#F3F1EA";
+    return '<span style="' + EM_FONT + 'display:inline-block;font-size:12px;font-weight:600;color:#000000;background:' + bg + ';border-radius:999px;padding:4px 11px;white-space:nowrap;">' + esc(status) + '</span>';
+  }
+  function emCount(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function emDash(s) { return s ? esc(s) : '<span style="color:#B1AE9F;">&mdash;</span>'; }
 
   function buildEmailHtml() {
     var d = App.daily;
-    var html = '';
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;font-family:Arial,Helvetica,sans-serif;">';
-    html += '<tr>' +
-      '<td style="border:none;padding:4px 10px 14px 2px;width:44px;vertical-align:middle;">' +
-        '<img src="' + LOGO_DATA_URI + '" width="36" height="36" alt="Smiley Box" style="display:block;width:36px;height:36px;">' + '</td>' +
-      td('<div style="font-size:20px;font-weight:bold;color:' + C.ink + ';">Logistics Daily Handover</div>' +
-         '<div style="font-size:13px;color:#666;margin-top:2px;">' + formatBanner(d.date) + '</div>', "border:none;padding:4px 2px 14px 0;vertical-align:middle;") +
-    '</tr></table>';
+    var h = '';
+    var filled = function (arr) { return arr.filter(function (t) { return t && t.trim(); }); };
+    var wrapItems = filled(d.wrapUp), amItems = filled(d.amPriorities);
+    var tasks = d.additionalTasks.filter(function (t) { return t.text || t.assignee; });
+    var outs = d.outbounds.filter(function (r) { return r.destination || r.qty; });
+    var ins = d.inbounds.filter(function (r) { return r.item || r.qty; });
+    var dels = d.deliveries.filter(function (r) { return r.name || r.note; });
+    var cases = d.packagingPlan.cases.filter(function (r) { return r.sku || r.location || r.status; });
+    var kegs = d.packagingPlan.kegs.filter(function (r) { return r.sku || r.location || r.status; });
+    var checks = d.checks.filter(function (c) { return c.text; });
+    var rost = [];
+    d.roster.forEach(function (r, i) { var t = rosterTime(r, i); if (t || r.name) rost.push({ t: t, name: r.name }); });
+    var tomorrowPretty = formatPretty(addDays(d.date, 1));
 
-    // Wrap up
-    html += sectionTitle("Today's wrap up", C.mint);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;">';
-    d.wrapUp.filter(function (t) { return t && t.trim(); }).forEach(function (t) { html += '<tr>' + td(esc(t)) + '</tr>'; });
-    if (!d.wrapUp.some(function (t) { return t && t.trim(); })) html += '<tr>' + td("—") + '</tr>';
-    html += '</table>';
+    h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background:#ffffff;"><tr><td align="center" style="padding:0;">';
+    h += '<table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:680px;border-collapse:collapse;' + EM_FONT + 'color:#000000;">';
 
-    // Lock ups (directly after the wrap up)
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;margin-top:14px;">';
-    html += '<tr>' + th("Logistics lock up", "width:50%") + th("CR1 lock up") + '</tr>';
-    html += '<tr>' + td(esc(d.lockups.logistics) || "—", "font-weight:bold;") + td(esc(d.lockups.cr1) || "—", "font-weight:bold;") + '</tr>';
-    html += '</table>';
+    /* ---- Header card: colour stripe, logo + title, date panel ---- */
+    var stripe = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>' +
+      ['#47D7AC', '#FDAA63', '#7566A0', '#99D6EA'].map(function (c) {
+        return '<td width="25%" height="5" bgcolor="' + c + '" style="width:25%;height:5px;line-height:5px;font-size:0;background:' + c + ';">&nbsp;</td>';
+      }).join('') + '</tr></table>';
+    var head = '<tr><td style="padding:18px 22px 4px 22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+      '<td width="52" valign="middle" style="width:52px;"><img src="' + LOGO_DATA_URI + '" width="48" height="48" alt="Balter Brewing" style="display:block;border:0;width:48px;height:48px;"></td>' +
+      '<td valign="middle" style="padding-left:12px;"><div style="' + EM_FONT + 'font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#7566A0;font-weight:600;line-height:1.2;">Balter Brewing</div>' +
+      '<div style="' + EM_FONT + 'font-size:21px;font-weight:700;color:#000000;line-height:1.2;padding-top:3px;">Logistics Daily Handover</div></td>' +
+      '</tr></table></td></tr>' +
+      '<tr><td style="padding:12px 22px 20px 22px;">' + emPanel([["Date", formatBanner(d.date)]], 0) + '</td></tr>';
+    h += emCard(stripe, head);
 
-    // AM Priorities
-    html += '<div style="text-align:left;font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:16px;color:' + C.ink + ';margin:22px 0 2px;">' + esc(formatBanner(addDays(d.date, 1))) + '</div>';
-    html += sectionTitle("AM Priorities", C.mint);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;">';
-    d.amPriorities.filter(function (t) { return t && t.trim(); }).forEach(function (t) { html += '<tr>' + td(esc(t)) + '</tr>'; });
-    if (!d.amPriorities.some(function (t) { return t && t.trim(); })) html += '<tr>' + td("—") + '</tr>';
-    html += '</table>';
+    /* ---- 01 Today's wrap up, with the lock ups directly underneath ---- */
+    h += emSection("mint", "01", "What’s done, ready for the next shift", "Today’s wrap up", emCount(wrapItems.length, "item", "items"),
+      emList(wrapItems, EM.mint.ink) +
+      emPanel([["Logistics lock up", d.lockups.logistics], ["CR1 lock up", d.lockups.cr1]], 16));
 
-    html += sectionTitle("Additional Tasks", C.mint);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("Task") + th("Assigned to", "width:28%") + '</tr>';
-    d.additionalTasks.forEach(function (t) {
-      if (!t.text && !t.assignee) return;
-      html += '<tr>' + td(esc(t.text) || "—") + td(esc(t.assignee) || "—", "font-weight:bold;") + '</tr>';
-    });
-    html += '</table>';
+    /* ---- Tomorrow's date heading (left-aligned), then AM priorities + additional tasks ---- */
+    h += '<tr><td align="left" style="' + EM_FONT + 'padding:6px 0 12px 2px;font-size:16px;font-weight:700;color:#000000;text-align:left;">' + esc(formatBanner(addDays(d.date, 1))) + '</td></tr>';
+    h += emSection("mint", "AM", "What needs doing first", "AM Priorities", emCount(amItems.length, "item", "items"),
+      emList(amItems, EM.mint.ink) +
+      emSub("Additional tasks") +
+      emTable([{ label: "Task" }, { label: "Assigned to", width: 170, bold: true }],
+        tasks.map(function (t) { return [emDash(t.text), emDash(t.assignee)]; })));
 
-    // Outbounds / inbounds
-    html += sectionTitle("Outbound", C.purple);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("Destination") + th("Qty", "width:15%") + '</tr>';
-    d.outbounds.forEach(function (r) {
-      if (!r.destination && !r.qty) return;
-      html += '<tr>' + td(esc(r.destination) || "—", "font-weight:bold;") + td(esc(r.qty) || "—", "font-family:" + MONO + ";") + '</tr>';
-    });
-    html += '</table>';
+    /* ---- 02 Outbound & inbound ---- */
+    h += emSection("purple", "02", "Trucks, transfers and stock movements for " + tomorrowPretty, "Outbound & inbound", outs.length + " out · " + ins.length + " in",
+      emSub("Outbound").replace("padding:18px 0 4px 0", "padding:0 0 4px 0") +
+      emTable([{ label: "Destination", bold: true }, { label: "Qty", width: 90 }],
+        outs.map(function (r) { return [emDash(r.destination), emDash(r.qty)]; })) +
+      emSub("Inbound") +
+      emTable([{ label: "Suppliers", bold: true }, { label: "Qty", width: 90 }],
+        ins.map(function (r) { return [emDash(r.item), emDash(r.qty)]; })));
 
-    html += sectionTitle("Inbound", C.purple);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("Suppliers") + th("Qty", "width:20%") + '</tr>';
-    d.inbounds.forEach(function (r) {
-      if (!r.item && !r.qty) return;
-      html += '<tr>' + td(esc(r.item) || "—", "font-weight:bold;") + td(esc(r.qty) || "—") + '</tr>';
-    });
-    html += '</table>';
+    /* ---- 03 Deliveries ---- */
+    h += emSection("apricot", "03", "Who’s dropping off today", "Deliveries", emCount(dels.length, "delivery", "deliveries"),
+      emTable([{ label: "Who", width: 200, bold: true }, { label: "Detail" }],
+        dels.map(function (r) { return [emDash(r.name), emDash(r.note)]; })));
 
-    // Deliveries
-    html += sectionTitle("Deliveries", C.apricot);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("Who") + th("Detail") + '</tr>';
-    d.deliveries.forEach(function (r) {
-      if (!r.name && !r.note) return;
-      html += '<tr>' + td(esc(r.name) || "—", "font-weight:bold;") + td(esc(r.note) || "—") + '</tr>';
-    });
-    html += '</table>';
+    /* ---- 04 Packaging plan ---- */
+    var planRows = function (rows) { return rows.map(function (r) { return [emDash(r.sku), emDash(r.location), emStatus(r.status)]; }); };
+    var planCols = [{ label: "SKU", width: 150, bold: true }, { label: "Location" }, { label: "Status", width: 120 }];
+    var allPlan = cases.concat(kegs);
+    var clearedN = allPlan.filter(function (r) { return r.status === "Cleared"; }).length;
+    h += emSection("pale", "04", "Where today’s cases & kegs are going", "Packaging plan", allPlan.length ? clearedN + " of " + allPlan.length + " cleared" : "",
+      emSub("Cases").replace("padding:18px 0 4px 0", "padding:0 0 4px 0") + emTable(planCols, planRows(cases)) +
+      emSub("Kegs") + emTable(planCols, planRows(kegs)));
 
-    // Packaging plan
-    html += sectionTitle("Packaging plan — Cases", C.mint);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("SKU") + th("Location") + th("Status") + '</tr>';
-    d.packagingPlan.cases.forEach(function (r) {
-      if (!r.sku && !r.location && !r.status) return;
-      html += '<tr>' + td(esc(r.sku) || "—", "font-weight:bold;") + td(esc(r.location) || "—") + td(esc(r.status) || "—", planStatusStyle(r.status)) + '</tr>';
-    });
-    html += '</table>';
+    /* ---- 05 Safety & daily checks ---- */
+    var safetyBox = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;background:#F1EFFA;border:1px solid #D9D4EA;border-radius:12px;"><tr>' +
+      '<td align="center" style="' + EM_FONT + 'padding:16px 18px;font-size:14px;font-weight:600;line-height:1.55;color:#000000;text-align:center;">' +
+      (d.safety && d.safety.trim() ? esc(d.safety).replace(/\n/g, "<br>") : '<span style="color:#B1AE9F;">&mdash;</span>') + '</td></tr></table>';
+    h += emSection("gold", "05", "A quick reminder, and today’s must-dos", "Safety & daily checks", "",
+      '<div style="' + EM_FONT + 'font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#7566A0;font-weight:600;padding:0 0 6px 0;">Safety</div>' + safetyBox +
+      emSub("Daily checks") + emList(checks.map(function (c) { return c.text; }), EM.gold.ink));
 
-    html += sectionTitle("Packaging plan — Kegs", C.sky);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("SKU") + th("Location") + th("Status") + '</tr>';
-    d.packagingPlan.kegs.forEach(function (r) {
-      if (!r.sku && !r.location && !r.status) return;
-      html += '<tr>' + td(esc(r.sku) || "—", "font-weight:bold;") + td(esc(r.location) || "—") + td(esc(r.status) || "—", planStatusStyle(r.status)) + '</tr>';
-    });
-    html += '</table>';
+    /* ---- 06 Roster & tomorrow's forecast ---- */
+    var rosterBody = emTable([{ label: "Time", width: 90, bold: true }, { label: "Name" }],
+      rost.map(function (r) { return [emDash(r.t), emDash(r.name)]; }));
+    if (d.whoOff && d.whoOff.trim()) rosterBody += emPanel([["Absent staff", d.whoOff]], 14);
+    var w = d.weather || {};
+    h += emSection("sky", "06", "Who’s on shift, and the outlook for tomorrow", "Roster & tomorrow’s forecast", emCount(rost.filter(function (r) { return r.name; }).length, "rostered", "rostered"),
+      rosterBody +
+      emSub("Tomorrow’s forecast") +
+      emPanel([["Temp (°C)", w.temp], ["UV index", w.uv], ["Humidity", w.humidity], ["Rain", w.rain]], 6));
 
-    // Safety + daily checks
-    html += sectionTitle("Safety", C.purple);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + td(esc(d.safety) || "—", "background:" + C.mintBg + ";text-align:center;font-weight:600;") + '</tr></table>';
-
-    html += sectionTitle("Daily checks", C.gold);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;">';
-    d.checks.forEach(function (c) {
-      if (!c.text) return;
-      html += '<tr>' + td(esc(c.text)) + '</tr>';
-    });
-    html += '</table>';
-
-    // Roster + tomorrow's forecast
-    html += sectionTitle("Who is rostered", C.gold);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("Time", "width:20%") + th("Name") + '</tr>';
-    d.roster.forEach(function (r, i) { var t = rosterTime(r, i); if (!t && !r.name) return; html += '<tr>' + td(esc(t), "font-family:" + MONO + ";") + td(esc(r.name) || "—") + '</tr>'; });
-    if (d.whoOff && d.whoOff.trim()) html += '<tr>' + td("Absent staff", "font-weight:bold;background:#f4f3ef") + td(esc(d.whoOff), "background:#f4f3ef;") + '</tr>';
-    html += '</table>';
-
-    html += sectionTitle("Tomorrow's forecast", C.sky);
-    html += '<table style="border-collapse:collapse;width:100%;max-width:900px;">';
-    html += '<tr>' + th("Temp") + th("UV") + th("Humidity") + th("Rain") + '</tr>';
-    html += '<tr>' + td(esc(d.weather.temp) || "—") + td(esc(d.weather.uv) || "—") + td(esc(d.weather.humidity) || "—") + td(esc(d.weather.rain) || "—") + '</tr>';
-    html += '</table>';
-
-    html += '<div style="font-size:11px;color:#999;margin-top:14px;font-family:Arial,Helvetica,sans-serif;">Generated from the Balter Brewing Logistics Daily Handover sheet.</div>';
-    return html;
+    /* ---- Footer ---- */
+    var now = new Date();
+    var gen = now.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) + ", " + now.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
+    h += '<tr><td align="center" style="' + EM_FONT + 'padding:4px 0 8px 0;font-size:11.5px;color:#6B685D;line-height:1.6;"><b style="color:#000000;font-weight:600;">Balter Brewing</b> &middot; Logistics Daily Handover<br>Generated ' + esc(gen) + '</td></tr>';
+    h += '</table></td></tr></table>';
+    return h;
   }
 
   function buildEmailPlain() {

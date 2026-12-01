@@ -177,9 +177,12 @@ button:focus-visible, a:focus-visible{ outline: 2px solid var(--purple); outline
   position: relative;
 }
 .card::before{
-  content:""; position:absolute; left:-1px; right:-1px; top:-1px; height:4px;
+  /* same curve as the card's top corners, clipped to a 4px strip so it never pokes out */
+  content:""; position:absolute; left:-1px; right:-1px; top:-1px; height: var(--radius-lg);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  clip-path: inset(0 0 calc(100% - 4px) 0);
   background: var(--card-accent, var(--mint));
+  pointer-events:none;
 }
 .card[data-accent="orange"]{ --card-accent: var(--apricot); }
 .card[data-accent="purple"]{ --card-accent: var(--purple); }

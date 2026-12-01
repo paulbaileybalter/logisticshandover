@@ -486,3 +486,12 @@ button:focus-visible, a:focus-visible{ outline: 2px solid var(--purple); outline
 /* keep select text clear of the dropdown arrow in narrow table cells */
 .dtable .cell-select{ padding-right:26px; text-overflow:ellipsis; }
 .dtable td:has(.cell-select){ min-width:104px; }
+
+/* fixed roster slots (6am / 7am / 8am) */
+.roster-row .roster-time--fixed{
+  flex:0 0 92px; display:flex; align-items:center; justify-content:center;
+  padding:8px 10px; border-radius: var(--radius-sm); font-size:13px; font-weight:700;
+  background: var(--gold-10); border:1.5px solid rgba(255,214,55,.55); color:#7a5f00;
+  font-variant-numeric: tabular-nums;
+}
+.roster-row .icon-btn-spacer{ flex:0 0 26px; }

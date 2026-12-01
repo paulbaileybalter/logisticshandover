@@ -19,6 +19,10 @@
 
   var STAFF_OPTIONS = ["Jules", "Jack", "Nigel", "Chris", "Reed", "Rick"];
   var ROSTER_TIME_OPTIONS = ["6am", "630am", "7am", "730am", "8am", "830am", "9am"];
+  // The first three roster slots are the same every day: 6am, 7am, 8am.
+  // Any extra rows added below them still use the dropdown above.
+  var ROSTER_FIXED_TIMES = ["6am", "7am", "8am"];
+  function rosterTime(r, i) { return i < ROSTER_FIXED_TIMES.length ? ROSTER_FIXED_TIMES[i] : (r.time || ""); }
 
   var DEFAULT_CHECKS = [
     "Daily forklift pre checks",
@@ -1043,6 +1047,7 @@
   --------------------------------------------------------- */
   function renderRosterForecast() {
     var el = document.getElementById("rosterForecastSection");
+    while (App.daily.roster.length < ROSTER_FIXED_TIMES.length) App.daily.roster.push(newRoster());
     var d = App.daily;
     var w = d.weather;
 
@@ -1079,11 +1084,16 @@
         '</div>' +
       '</div>';
 
-    function rosterRow(r) {
+    function rosterRow(r, i) {
+      var fixed = i < ROSTER_FIXED_TIMES.length;
       return '<div class="roster-row" data-row="' + r.id + '">' +
-        '<select class="roster-time" data-f="time">' + timeOptions(r.time) + '</select>' +
+        (fixed
+          ? '<span class="roster-time roster-time--fixed">' + esc(ROSTER_FIXED_TIMES[i]) + '</span>'
+          : '<select class="roster-time" data-f="time">' + timeOptions(r.time) + '</select>') +
         '<input type="text" class="roster-name" list="staffNamesList" data-f="name" value="' + esc(r.name) + '" placeholder="Name">' +
-        '<button class="icon-btn" type="button" data-del="' + r.id + '" title="Remove">✕</button>' +
+        (fixed
+          ? '<span class="icon-btn-spacer" aria-hidden="true"></span>'
+          : '<button class="icon-btn" type="button" data-del="' + r.id + '" title="Remove">✕</button>') +
       '</div>';
     }
     function timeOptions(selected) {
@@ -1233,7 +1243,7 @@
     // Roster + tomorrow's forecast
     html += sectionTitle("Who is rostered", C.gold);
     html += '<table style="border-collapse:collapse;width:100%;max-width:900px;"><tr>' + th("Time", "width:20%") + th("Name") + '</tr>';
-    d.roster.forEach(function (r) { if (!r.time && !r.name) return; html += '<tr>' + td(esc(r.time), "font-family:" + MONO + ";") + td(esc(r.name) || "—") + '</tr>'; });
+    d.roster.forEach(function (r, i) { var t = rosterTime(r, i); if (!t && !r.name) return; html += '<tr>' + td(esc(t), "font-family:" + MONO + ";") + td(esc(r.name) || "—") + '</tr>'; });
     if (d.whoOff && d.whoOff.trim()) html += '<tr>' + td("Absent staff", "font-weight:bold;background:#f4f3ef") + td(esc(d.whoOff), "background:#f4f3ef;") + '</tr>';
     html += '</table>';
 
@@ -1286,7 +1296,7 @@
     d.checks.forEach(function (c) { if (!c.text) return; lines.push("  - " + c.text); });
     lines.push("");
     lines.push("WHO IS ROSTERED");
-    d.roster.forEach(function (r) { if (!r.time && !r.name) return; lines.push("  " + (r.time || "–") + " " + (r.name || "–")); });
+    d.roster.forEach(function (r, i) { var t = rosterTime(r, i); if (!t && !r.name) return; lines.push("  " + (t || "–") + " " + (r.name || "–")); });
     if (d.whoOff && d.whoOff.trim()) lines.push("  Absent staff: " + d.whoOff);
     lines.push("");
     lines.push("TOMORROW'S FORECAST");
